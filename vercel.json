@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
+  "crons": [{ "path": "/api/notify", "schedule": "0 16 * * 2,6" }]
+}
