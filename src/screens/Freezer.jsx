@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { addMonths, today } from "../lib/dates";
 import { byDate, CATEGORIES, category, deadline, isSoon, parseSpeech, shrinkPhoto } from "../lib/food";
+import { listen } from "../lib/speech";
 import { Empty, Icon, IconButton, Sheet } from "../ui";
 import Recipes from "./Recipes";
 
@@ -28,16 +29,10 @@ function FoodForm({ initial, freezers, places, onSave, onRemove, onClose, notify
   const [listening, setListening] = useState(false);
   const set = patch => setForm(f => ({ ...f, ...patch }));
 
-  function dictate() {
-    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!Recognition) { notify("La dictée n'existe pas ici. Utilisez le micro du clavier."); return; }
-    const r = new Recognition();
-    r.lang = "fr-CH";
-    r.onresult = e => set(parseSpeech(e.results[0][0].transcript));
-    r.onerror = () => notify("Je n'ai pas compris. Réessayez ou écrivez le nom.");
-    r.onend = () => setListening(false);
+  async function dictate() {
     setListening(true);
-    r.start();
+    try { set(parseSpeech(await listen())); } catch (e) { notify(e.message); }
+    setListening(false);
   }
 
   async function photo(file) {

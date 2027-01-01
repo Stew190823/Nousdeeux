@@ -117,6 +117,17 @@ input::placeholder { color: var(--soft); opacity: .8; }
 .done .tick span { background: var(--accent); color: #fff; }
 .who { color: var(--soft); font-size: .9rem; min-height: 44px; padding-left: 12px; }
 
+.hearing { color: var(--late); font-weight: 600; margin: -2px 0 10px; }
+.aisles { display: flex; gap: 6px; overflow-x: auto; margin: 10px -18px 0; padding: 2px 18px 8px; scrollbar-width: none; }
+.aisles button { flex: none; display: grid; justify-items: center; font-size: .82rem; padding: 6px 10px; border-radius: 12px; min-height: 62px; }
+.aisles span { font-size: 1.5rem; line-height: 1.3; }
+.aisles button[aria-pressed="true"] { background: var(--paper); box-shadow: inset 0 0 0 2px var(--accent); font-weight: 650; }
+.goods { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; height: 42dvh; overflow-y: auto; padding: 8px 2px; }
+.good { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 15px; border-radius: 99px; background: var(--paper); border: 1.5px solid var(--line); }
+.good .icon { width: 18px; height: 18px; stroke-width: 2.8; }
+.good[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.good.new { border: 2px dashed var(--accent); font-weight: 650; }
+
 /* Congélateur : un meuble et ses tiroirs */
 .cabinet { background: var(--frost); color: var(--frost-ink); border-radius: 18px; padding: 8px 10px 10px; margin-top: 22px; }
 .cabinet h2 { padding-left: 6px; }
