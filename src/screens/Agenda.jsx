@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { PEOPLE } from "../lib/store";
 import { addDays, eventsOn, format, relative, today, toStr, upcoming } from "../lib/dates";
-import { Empty, IconButton, Sheet, WhoPicker } from "../ui";
+import { Empty, IconButton, CalendarPicker, Sheet } from "../ui";
 
 const WEEK = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"];
 
@@ -23,7 +23,10 @@ export default function Agenda({ data, actions, who, notify }) {
   const [day, setDay] = useState(now);
   const [month, setMonth] = useState(now.slice(0, 7));
   const [form, setForm] = useState(null);
-  const events = data.events || [];
+  const [shown, setShown] = useState("tous");
+  const all = data.events || [];
+  // Le calendrier d'une personne contient aussi les événements communs.
+  const events = shown === "tous" ? all : all.filter(e => e.by === shown || e.by === "nous");
 
   const [y, m] = month.split("-").map(Number);
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
@@ -40,13 +43,14 @@ export default function Agenda({ data, actions, who, notify }) {
     const values = { ...v, title: v.title.trim(), dateEnd: v.dateEnd >= v.date ? v.dateEnd : v.date };
     if (!values.title) return;
     if (id) actions.update("events", id, values); else actions.add("events", values);
+    if (shown !== "tous" && values.by !== "nous" && values.by !== shown) setShown("tous");
     setDay(values.date);
     setMonth(values.date.slice(0, 7));
     setForm(null);
   }
 
   function remove() {
-    const old = events.find(e => e.id === form.id);
+    const old = all.find(e => e.id === form.id);
     actions.remove("events", form.id);
     setForm(null);
     notify(`« ${old.title} » supprimé`, [{ label: "Annuler", run: () => actions.restore("events", old) }]);
@@ -58,6 +62,10 @@ export default function Agenda({ data, actions, who, notify }) {
         <h1>{format(`${month}-01`, { month: "long", year: "numeric" })}</h1>
         <IconButton icon="left" label="Mois précédent" onClick={() => move(-1)} />
         <IconButton icon="right" label="Mois suivant" onClick={() => move(1)} />
+      </div>
+      <div className="chips filter" role="group" aria-label="Calendrier affiché">
+        <button type="button" className="chip" data-who="nous" aria-pressed={shown === "tous"} onClick={() => setShown("tous")}>Tous</button>
+        {["moi", "epouse"].map(id => <button type="button" key={id} className="chip" data-who={id} aria-pressed={shown === id} onClick={() => setShown(id)}>{PEOPLE[id]}</button>)}
       </div>
       <div className="month">
         {WEEK.map(d => <span key={d} className="weekday">{d}</span>)}
@@ -94,7 +102,7 @@ export default function Agenda({ data, actions, who, notify }) {
               <label>Au<input type="date" required min={form.date} value={form.dateEnd} onChange={e => set({ dateEnd: e.target.value })} /></label>
             </div>
             <label>Heure (facultatif)<input type="time" value={form.time} onChange={e => set({ time: e.target.value })} /></label>
-            <WhoPicker value={form.by} onChange={by => set({ by })} />
+            <CalendarPicker value={form.by} onChange={by => set({ by })} />
             <label className="check"><input type="checkbox" checked={form.recurrence === "annual"} onChange={e => set({ recurrence: e.target.checked ? "annual" : "none" })} />Revient chaque année</label>
             <button className="btn wide">Enregistrer</button>
             {form.id && <button type="button" className="btn quiet wide" onClick={remove}>Supprimer</button>}

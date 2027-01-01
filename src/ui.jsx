@@ -66,13 +66,22 @@ export function Sheet({ title, onClose, children }) {
   );
 }
 
-export function WhoPicker({ value, onChange }) {
+// Un ou deux calendriers à cocher. Les deux cochés = « nous ».
+export function CalendarPicker({ value, onChange }) {
+  const picked = value === "nous" ? ["moi", "epouse"] : [value];
+  function toggle(id) {
+    if (!picked.includes(id)) onChange("nous");
+    else if (picked.length === 2) onChange(id === "moi" ? "epouse" : "moi");
+  }
   return (
-    <div className="chips" role="group" aria-label="Pour qui">
-      {Object.entries(PEOPLE).map(([id, name]) => (
-        <button type="button" key={id} className="chip" data-who={id} aria-pressed={value === id} onClick={() => onChange(id)}>{name}</button>
+    <fieldset className="calendars">
+      <legend>Dans le calendrier de</legend>
+      {["moi", "epouse"].map(id => (
+        <label key={id} data-who={id}>
+          <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />{PEOPLE[id]}
+        </label>
       ))}
-    </div>
+    </fieldset>
   );
 }
 
