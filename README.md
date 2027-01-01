@@ -1,6 +1,6 @@
 # Better Together
 
-Appli privée à deux : agenda, courses, congélateur, messages. React + Vite, Firebase, Vercel.
+Appli privée à deux : agenda, courses, congélateur, lavage, messages. React + Vite, Firebase, Vercel.
 
 ## Mise en service
 

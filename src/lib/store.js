@@ -8,7 +8,7 @@ export const PEOPLE = {
   nous: "Nous deux",
 };
 
-const COLLECTIONS = ["events", "messages", "items", "freezers", "freezerItems"];
+const COLLECTIONS = ["events", "messages", "items", "freezers", "freezerItems", "laundry"];
 
 // Toutes les données partagées, mises à jour en direct. null = pas encore chargé.
 export function useShared(active) {

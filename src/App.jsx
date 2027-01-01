@@ -12,6 +12,7 @@ import Home from "./screens/Home";
 import Agenda from "./screens/Agenda";
 import Shopping from "./screens/Shopping";
 import Freezer from "./screens/Freezer";
+import Laundry from "./screens/Laundry";
 import Messages from "./screens/Messages";
 
 const SCREENS = {
@@ -19,6 +20,7 @@ const SCREENS = {
   agenda: { label: "Agenda", view: Agenda },
   courses: { label: "Courses", view: Shopping },
   congelo: { label: "Congélo", view: Freezer },
+  lavage: { label: "Lavage", view: Laundry },
   messages: { label: "Messages", view: Messages },
 };
 
@@ -47,7 +49,7 @@ export default function App() {
   const { data, error } = useShared(Boolean(who));
   const latest = useRef(data);
   latest.current = data;
-  const log = useMemo(() => makeChangeLog(notifyChange), []);
+  const log = useMemo(() => makeChangeLog(notifyChange, () => latest.current), []);
   const actions = useMemo(() => makeActions(
     () => notify("Rien n'a été enregistré : la base a refusé la modification."),
     () => latest.current,

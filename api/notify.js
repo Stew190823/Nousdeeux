@@ -5,7 +5,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { database } from "./_admin.js";
 
 const NAMES = { moi: "Stew", epouse: "Laurettina" };
-const CHANGED = { agenda: "a modifié l'agenda", courses: "a modifié les courses", congelo: "a modifié le congélateur" };
+const CHANGED = { agenda: "a modifié l'agenda", courses: "a modifié les courses", congelo: "a modifié le congélateur", lavage: "a mis à jour le lavage" };
 
 export function freezerText(foods, today) {
   const due = foods
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
     }
     if (type === "change" && Object.hasOwn(CHANGED, screen) && text) {
       const others = all.filter(t => t.who !== person.who).map(t => t.id);
-      const sent = await send(db, others, { title: `${NAMES[person.who] || "Better Together"} ${CHANGED[screen]}`, body: String(text).slice(0, 300), screen });
+      const sent = await send(db, others, { title: `${NAMES[person.who] || "Better Together"} ${CHANGED[screen]}`, body: String(text).slice(0, 600), screen });
       return res.status(200).json({ sent });
     }
     return res.status(400).end();

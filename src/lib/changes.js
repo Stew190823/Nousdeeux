@@ -1,8 +1,9 @@
 import { format } from "./dates";
+import { label as machineLabel, todoText } from "./laundry";
 
 // Résume les modifications pour prévenir l'autre, en regroupant celles qui se suivent.
 // On compare l'état avant et après : une action annulée ne prévient donc personne.
-const SCREEN = { events: "agenda", items: "courses", freezers: "congelo", freezerItems: "congelo" };
+const SCREEN = { events: "agenda", items: "courses", freezers: "congelo", freezerItems: "congelo", laundry: "lavage" };
 const QUIET = 15000;
 const LONGEST = 60000;
 
@@ -21,6 +22,12 @@ function describe(name, before, after) {
     if (before.done !== after.done) return [after.done ? "Pris" : "À reprendre", doc.text];
     return ["Modifié", doc.text];
   }
+  if (name === "laundry") {
+    if (!before) return ["À faire", machineLabel(doc)];
+    if (!after) return [before.status === "running" ? "Terminée" : "Supprimée", doc.name];
+    if (before.status !== after.status) return [after.status === "running" ? "Lancée" : "À faire", machineLabel(doc)];
+    return ["Modifiée", machineLabel(doc)];
+  }
   if (name === "freezers") return [!before ? "Nouveau congélateur" : after ? "Congélateur renommé" : "Congélateur supprimé", doc.name];
   if (!before) return ["Ajouté", doc.qty > 1 ? `${doc.qty} × ${doc.name}` : doc.name];
   if (!after) return ["Sorti", doc.name];
@@ -34,7 +41,7 @@ function summary(lines) {
     `${verb} : ${labels.slice(0, 4).join(", ")}${labels.length > 4 ? ` et ${labels.length - 4} de plus` : ""}`).join("\n");
 }
 
-export function makeChangeLog(send) {
+export function makeChangeLog(send, read) {
   let pending = new Map();
   let first = 0;
   let timer;
@@ -47,7 +54,11 @@ export function makeChangeLog(send) {
       if (line) (byScreen[SCREEN[name]] = byScreen[SCREEN[name]] || []).push(line);
     });
     pending = new Map();
-    Object.entries(byScreen).forEach(([screen, lines]) => send(screen, summary(lines)));
+    Object.entries(byScreen).forEach(([screen, lines]) => {
+      // Une machine ajoutée : on envoie toute la liste de ce qu'il reste à laver.
+      const list = screen === "lavage" && lines.some(([verb]) => verb === "À faire") && todoText(read().laundry);
+      send(screen, list ? [summary(lines.filter(([verb]) => verb !== "À faire")), list].filter(Boolean).join("\n") : summary(lines));
+    });
   }
 
   function record(name, id, before, after) {

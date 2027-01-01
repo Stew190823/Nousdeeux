@@ -39,14 +39,14 @@ export function parseSpeech(text) {
   return qty && words.length > 1 ? { qty, name } : { name };
 }
 
-// Réduit la photo pour qu'elle tienne dans la fiche de l'aliment.
-export async function shrinkPhoto(file) {
+// Réduit la photo pour qu'elle tienne dans la fiche.
+export async function shrinkPhoto(file, side = 400) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 400 / Math.max(img.width, img.height));
+    const scale = Math.min(1, side / Math.max(img.width, img.height));
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * scale);
     c.height = Math.round(img.height * scale);
