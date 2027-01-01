@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<!-- Bloque tout envoi : le fichier ne peut pas quitter le téléphone. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>Copier la clé</title>
+<style>
+:root{color-scheme:light dark;--a:#2463eb}
+body{font:18px/1.45 system-ui,sans-serif;max-width:480px;margin:0 auto;padding:24px 18px}
+h1{font-size:1.7rem;margin:0 0 8px}h2{font-size:1.15rem;margin:30px 0 6px}
+button,label.b{display:block;width:100%;box-sizing:border-box;padding:14px;border:0;border-radius:99px;background:var(--a);color:#fff;font:600 1rem system-ui;text-align:center;margin-top:10px}
+button:disabled{opacity:.4}input{position:absolute;opacity:0;width:1px}code{font-weight:700;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<h1>Copier la clé</h1>
+<p>Le fichier est lu sur ce téléphone et n'est envoyé nulle part.</p>
+<h2>1. Clé Firebase</h2>
+<p>Nom dans Vercel : <code>FIREBASE_SERVICE_ACCOUNT</code></p>
+<label class="b">Choisir le fichier téléchargé<input id="f" type="file"></label>
+<button id="c" disabled>Copier la clé</button>
+<p id="s" role="status"></p>
+<h2>2. Code des rappels</h2>
+<p>Nom dans Vercel : <code>CRON_SECRET</code></p>
+<button id="r">Copier un code au hasard</button>
+<p id="t" role="status"></p>
+<script>
+const $=i=>document.getElementById(i);let key="";
+async function copy(v,out){try{await navigator.clipboard.writeText(v);out.textContent="Copié. Collez-le dans Vercel, dans « Value »."}catch(e){out.textContent="La copie a échoué. Réessayez dans Chrome."}}
+$("f").onchange=async e=>{key="";$("c").disabled=true;const f=e.target.files[0];if(!f)return;
+try{const j=JSON.parse(await f.text());if(j.type!=="service_account"||!j.private_key)throw 0;
+if(j.project_id!=="nousdeeux-ce98b"){$("s").textContent="Cette clé vient d'un autre projet Firebase.";return}
+key=JSON.stringify(j);$("c").disabled=false;$("s").textContent="Bon fichier. Touchez « Copier la clé »."}
+catch(x){$("s").textContent="Ce n'est pas le bon fichier. Son nom commence par nousdeeux et finit par .json."}};
+$("c").onclick=()=>copy(key,$("s"));
+$("r").onclick=()=>copy([...crypto.getRandomValues(new Uint8Array(24))].map(b=>b.toString(16).padStart(2,"0")).join(""),$("t"));
+</script>
+</body>
+</html>
