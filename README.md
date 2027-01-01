@@ -11,4 +11,6 @@ Appli privée à deux : agenda, courses, congélateur, messages. React + Vite, F
    - `FIREBASE_SERVICE_ACCOUNT` : contenu du fichier JSON (Firebase > Paramètres > Comptes de service). Secret.
    - `CRON_SECRET` : un long texte au hasard.
 
+Les trois calendriers se lisent par abonnement (`/api/calendar`). Leur clé secrète est dans `config/calendar` ; la supprimer coupe les abonnements.
+
 Les rappels du congélateur partent mardi et samedi vers 17 h (18 h en été).

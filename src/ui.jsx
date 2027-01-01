@@ -66,19 +66,13 @@ export function Sheet({ title, onClose, children }) {
   );
 }
 
-// Un ou deux calendriers à cocher. Les deux cochés = « nous ».
 export function CalendarPicker({ value, onChange }) {
-  const picked = value === "nous" ? ["moi", "epouse"] : [value];
-  function toggle(id) {
-    if (!picked.includes(id)) onChange("nous");
-    else if (picked.length === 2) onChange(id === "moi" ? "epouse" : "moi");
-  }
   return (
     <fieldset className="calendars">
-      <legend>Dans le calendrier de</legend>
-      {["moi", "epouse"].map(id => (
+      <legend>Calendrier</legend>
+      {Object.entries(PEOPLE).map(([id, name]) => (
         <label key={id} data-who={id}>
-          <input type="checkbox" checked={picked.includes(id)} onChange={() => toggle(id)} />{PEOPLE[id]}
+          <input type="radio" name="calendar" checked={value === id} onChange={() => onChange(id)} />{name}
         </label>
       ))}
     </fieldset>

@@ -1,9 +1,8 @@
 // Envoi des notifications (Vercel).
 // Variables à définir dans Vercel : FIREBASE_SERVICE_ACCOUNT (JSON complet) et CRON_SECRET.
-import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { database } from "./_admin.js";
 
 const NAMES = { moi: "Stew", epouse: "Laurettina" };
 
@@ -27,8 +26,7 @@ async function send(db, tokens, data) {
 
 export default async function handler(req, res) {
   try {
-    if (!getApps().length) initializeApp({ credential: cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
-    const db = getFirestore();
+    const db = database();
     const bearer = (req.headers.authorization || "").replace(/^Bearer /, "");
 
     if (req.method === "GET") {

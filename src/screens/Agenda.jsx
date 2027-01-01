@@ -23,10 +23,10 @@ export default function Agenda({ data, actions, who, notify }) {
   const [day, setDay] = useState(now);
   const [month, setMonth] = useState(now.slice(0, 7));
   const [form, setForm] = useState(null);
-  const [shown, setShown] = useState("tous");
+  const [hidden, setHidden] = useState([]);
   const all = data.events || [];
-  // Le calendrier d'une personne contient aussi les événements communs.
-  const events = shown === "tous" ? all : all.filter(e => e.by === shown || e.by === "nous");
+  const events = all.filter(e => !hidden.includes(e.by));
+  const toggle = id => setHidden(h => (h.includes(id) ? h.filter(x => x !== id) : [...h, id]));
 
   const [y, m] = month.split("-").map(Number);
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
@@ -43,7 +43,7 @@ export default function Agenda({ data, actions, who, notify }) {
     const values = { ...v, title: v.title.trim(), dateEnd: v.dateEnd >= v.date ? v.dateEnd : v.date };
     if (!values.title) return;
     if (id) actions.update("events", id, values); else actions.add("events", values);
-    if (shown !== "tous" && values.by !== "nous" && values.by !== shown) setShown("tous");
+    setHidden(h => h.filter(id => id !== values.by));
     setDay(values.date);
     setMonth(values.date.slice(0, 7));
     setForm(null);
@@ -63,9 +63,8 @@ export default function Agenda({ data, actions, who, notify }) {
         <IconButton icon="left" label="Mois précédent" onClick={() => move(-1)} />
         <IconButton icon="right" label="Mois suivant" onClick={() => move(1)} />
       </div>
-      <div className="chips filter" role="group" aria-label="Calendrier affiché">
-        <button type="button" className="chip" data-who="nous" aria-pressed={shown === "tous"} onClick={() => setShown("tous")}>Tous</button>
-        {["moi", "epouse"].map(id => <button type="button" key={id} className="chip" data-who={id} aria-pressed={shown === id} onClick={() => setShown(id)}>{PEOPLE[id]}</button>)}
+      <div className="chips filter" role="group" aria-label="Calendriers affichés">
+        {Object.entries(PEOPLE).map(([id, name]) => <button type="button" key={id} className="chip" data-who={id} aria-pressed={!hidden.includes(id)} onClick={() => toggle(id)}>{name}</button>)}
       </div>
       <div className="month">
         {WEEK.map(d => <span key={d} className="weekday">{d}</span>)}
