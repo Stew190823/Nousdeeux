@@ -1,6 +1,7 @@
 import { PEOPLE } from "../lib/store";
 import { eventsOn, format, relative, today, upcoming } from "../lib/dates";
 import { running, toDry, waiting } from "../lib/laundry";
+import Weather from "./Weather";
 import { byDate, category, deadline, isSoon } from "../lib/food";
 
 export default function Home({ data, go, who }) {
@@ -19,6 +20,7 @@ export default function Home({ data, go, who }) {
     <>
       <section className="today">
         <h1>{format(day)}</h1>
+        <Weather />
         {now.length === 0 && <p>Rien de prévu aujourd'hui.</p>}
         {now.map(e => <p key={e.id} className="today-event" data-who={e.by}><b>{e.time || "Journée"}</b>{e.title}</p>)}
         {next.length > 0 && (

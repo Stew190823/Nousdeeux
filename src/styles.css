@@ -66,6 +66,14 @@ a.btn { display: grid; place-items: center; text-decoration: none; }
 .today { background: var(--nous); color: #fff; margin: 0 -18px; padding: 26px 20px 12px; --accent: #fff; }
 .today h1 { font-size: 2.5rem; line-height: 1; margin-bottom: 14px; max-width: 9em; }
 .today .link { color: #fff; }
+.weather { border-top: 1px solid rgb(255 255 255 / .28); border-bottom: 1px solid rgb(255 255 255 / .28); padding: 10px 0; margin-bottom: 14px; }
+.weather-now { display: flex; align-items: center; gap: 12px; }
+.weather-now span { font-size: 2.3rem; line-height: 1; }
+.weather-now b { font-size: 2.3rem; line-height: 1; font-weight: 650; }
+.weather-days { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 10px; }
+.weather-days li { text-align: center; font-size: .95rem; }
+.weather-days span { display: block; font-size: 1.4rem; line-height: 1.4; }
+.weather-source { display: inline-block; color: #fff; font-size: .8rem; margin-top: 6px; opacity: .85; }
 .today-event { font-size: 1.15rem; display: flex; gap: 12px; }
 .next { margin-top: 14px; border-top: 1px solid rgb(255 255 255 / .28); padding-top: 12px; }
 .next li { display: flex; gap: 12px; padding: 3px 0; }
