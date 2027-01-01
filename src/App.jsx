@@ -72,13 +72,13 @@ export default function App() {
   }, [screen, unread]);
 
   const problem = denied || error;
-  if (user === undefined) return <div className="splash"><Duo size={64} /></div>;
+  if (user === undefined) return <div className="splash"><Duo size={150} faces /></div>;
   if (!user) return <Login />;
-  if (who === undefined && !problem) return <div className="splash"><Duo size={64} /></div>;
+  if (who === undefined && !problem) return <div className="splash"><Duo size={150} faces /></div>;
   if (who === null) {
     return (
       <div className="splash">
-        <Duo size={64} />
+        <Duo size={150} faces />
         <h1>Qui utilise ce compte ?</h1>
         {["moi", "epouse"].map(id => (
           <button type="button" key={id} className="btn wide" data-who={id}
@@ -93,7 +93,7 @@ export default function App() {
   return (
     <div className="app" data-who={who}>
       <header className="top">
-        <button type="button" className="brand" onClick={() => go("accueil")}><Duo size={26} />NousDeux</button>
+        <button type="button" className="brand" onClick={() => go("accueil")}><Duo size={26} />Better Together</button>
         <button type="button" className="avatar" data-who={who} aria-label="Réglages" onClick={() => setSettings(true)}>{PEOPLE[who]?.[0] || "?"}</button>
       </header>
       {problem && (

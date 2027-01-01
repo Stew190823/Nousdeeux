@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PEOPLE } from "./lib/store";
 
 const PATHS = {
@@ -27,13 +27,24 @@ export function IconButton({ icon, label, ...props }) {
   return <button type="button" className="icon-btn" aria-label={label} {...props}><Icon name={icon} /></button>;
 }
 
-// La signature de l'appli : deux cercles, la partie commune au milieu.
-export function Duo({ size = 34 }) {
+// La signature de l'appli : deux formes qui font un cœur une fois réunies.
+// Chacune garde sa couleur, la partie commune prend celle du couple.
+let hearts = 0;
+export function Duo({ size = 34, faces = false }) {
+  const [id] = useState(() => `duo${hearts++}`);
+  const shape = { width: 82, height: 48, rx: 24 };
   return (
-    <svg width={size * 1.55} height={size} viewBox="0 0 62 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="20" fill="var(--moi)" />
-      <circle cx="42" cy="20" r="20" fill="var(--epouse)" />
-      <path d="M31 3.300a20 20 0 0 1 0 33.400 20 20 0 0 1 0-33.400z" fill="var(--nous)" />
+    <svg width={size * 1.1} height={size} viewBox="11 13 98 76" aria-hidden="true">
+      <clipPath id={id}><rect {...shape} x="7" y="26" transform="rotate(45 48 50)" /></clipPath>
+      <rect {...shape} x="7" y="26" transform="rotate(45 48 50)" fill="var(--moi)" />
+      <rect {...shape} x="31" y="26" transform="rotate(-45 72 50)" fill="var(--epouse)" />
+      <g clipPath={`url(#${id})`}><rect {...shape} x="31" y="26" transform="rotate(-45 72 50)" fill="var(--nous)" /></g>
+      {faces && (
+        <g fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
+          <path d="M27 36q3 3.500 6 0M40 36q3 3.500 6 0M33 43q3.500 3.500 7 0" />
+          <path d="M74 36q3 3.500 6 0M87 36q3 3.500 6 0M80 43q3.500 3.500 7 0" />
+        </g>
+      )}
     </svg>
   );
 }

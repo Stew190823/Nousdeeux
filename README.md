@@ -1,4 +1,4 @@
-# NousDeux
+# Better Together
 
 Appli privée à deux : agenda, courses, congélateur, messages. React + Vite, Firebase, Vercel.
 
