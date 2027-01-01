@@ -39,7 +39,7 @@ export default function Login() {
   return (
     <form className="splash" onSubmit={submit}>
       <Duo size={72} />
-      <h1>NousDeeux</h1>
+      <h1>NousDeux</h1>
       <label>Adresse e-mail<input type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} /></label>
       <label>Mot de passe<input type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} /></label>
       {note && <p role="alert">{note}</p>}

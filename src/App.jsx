@@ -93,7 +93,7 @@ export default function App() {
   return (
     <div className="app" data-who={who}>
       <header className="top">
-        <button type="button" className="brand" onClick={() => go("accueil")}><Duo size={26} />NousDeeux</button>
+        <button type="button" className="brand" onClick={() => go("accueil")}><Duo size={26} />NousDeux</button>
         <button type="button" className="avatar" data-who={who} aria-label="Réglages" onClick={() => setSettings(true)}>{PEOPLE[who]?.[0] || "?"}</button>
       </header>
       {problem && (

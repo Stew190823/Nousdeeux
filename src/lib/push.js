@@ -15,7 +15,7 @@ async function call(body) {
 export async function enableNotifications(who) {
   if (!(await isSupported())) throw new Error("Ce navigateur ne gère pas les notifications. Sur iPhone, ajoutez d'abord l'appli à l'écran d'accueil.");
   if ((await Notification.requestPermission()) !== "granted") {
-    throw new Error("Les notifications sont bloquées pour NousDeeux. Autorisez-les dans les réglages du téléphone.");
+    throw new Error("Les notifications sont bloquées pour NousDeux. Autorisez-les dans les réglages du téléphone.");
   }
   await navigator.serviceWorker.register("/sw.js");
   const serviceWorkerRegistration = await navigator.serviceWorker.ready;

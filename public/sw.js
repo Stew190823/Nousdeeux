@@ -2,7 +2,7 @@
 self.addEventListener("push", event => {
   let data = {};
   try { data = event.data.json().data || {}; } catch (e) { /* message vide */ }
-  event.waitUntil(self.registration.showNotification(data.title || "NousDeeux", {
+  event.waitUntil(self.registration.showNotification(data.title || "NousDeux", {
     body: data.body || "",
     icon: "/logo192.png",
     tag: data.screen || "nousdeeux",

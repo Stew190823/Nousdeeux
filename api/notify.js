@@ -51,12 +51,12 @@ export default async function handler(req, res) {
     const all = (await db.collection("pushTokens").get()).docs.map(d => ({ id: d.id, ...d.data() }));
     if (type === "test") {
       const mine = all.filter(t => t.id === token).map(t => t.id);
-      const sent = await send(db, mine, { title: "NousDeeux", body: "Les notifications marchent sur ce téléphone.", screen: "accueil" });
+      const sent = await send(db, mine, { title: "NousDeux", body: "Les notifications marchent sur ce téléphone.", screen: "accueil" });
       return res.status(sent ? 200 : 502).json({ sent });
     }
     if (type === "message") {
       const others = all.filter(t => t.who !== person.who).map(t => t.id);
-      const sent = await send(db, others, { title: NAMES[person.who] || "NousDeeux", body: String(text || "").slice(0, 200), screen: "messages" });
+      const sent = await send(db, others, { title: NAMES[person.who] || "NousDeux", body: String(text || "").slice(0, 200), screen: "messages" });
       return res.status(200).json({ sent });
     }
     return res.status(400).end();
