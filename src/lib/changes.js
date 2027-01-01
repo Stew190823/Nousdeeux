@@ -1,5 +1,5 @@
 import { format } from "./dates";
-import { label as machineLabel, todoText } from "./laundry";
+import { drying, label as machineLabel, todoText } from "./laundry";
 
 // Résume les modifications pour prévenir l'autre, en regroupant celles qui se suivent.
 // On compare l'état avant et après : une action annulée ne prévient donc personne.
@@ -24,7 +24,8 @@ function describe(name, before, after) {
   }
   if (name === "laundry") {
     if (!before) return ["À faire", machineLabel(doc)];
-    if (!after) return [before.status === "running" ? "Terminée" : "Supprimée", doc.name];
+    if (!after) return [before.status === "todo" ? "Supprimée" : "Terminée", doc.name];
+    if (before.status !== after.status && after.status === "drying") return ["Lavage fini", `${doc.name}. ${drying(doc)}`];
     if (before.status !== after.status) return [after.status === "running" ? "Lancée" : "À faire", machineLabel(doc)];
     return ["Modifiée", machineLabel(doc)];
   }

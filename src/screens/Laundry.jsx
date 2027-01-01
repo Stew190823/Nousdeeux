@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { PEOPLE } from "../lib/store";
-import { KINDS, kind, program, PROGRAMS, running, settings, soap, todoText, waiting } from "../lib/laundry";
+import { DRY_PROGRAMS, drying, dryProgram, KINDS, kind, program, PROGRAMS, running, settings, soap, toDry, todoText, waiting } from "../lib/laundry";
 import { shrinkPhoto } from "../lib/food";
 import { notifyChange } from "../lib/push";
-import { Empty, Icon, IconButton, Sheet } from "../ui";
+import { Empty, Icon, Sheet } from "../ui";
 
 const MAX_PHOTOS = 4;
 const MAX_SIZE = 900000; // une fiche Firestore ne dépasse pas 1 Mo
@@ -19,8 +19,8 @@ function Machine({ machine: m, onEdit, onPhoto, children }) {
       <div className="machine-info">
         <button type="button" className="machine-text" onClick={onEdit}>
           <b>{m.name}</b>
-          <span>{settings(m)}</span>
-          <span>{soap(m)}</span>
+          {m.status !== "drying" && <span>{settings(m)}, {soap(m)}</span>}
+          {drying(m) && <span className={m.status === "drying" ? "now" : undefined}>{drying(m)}</span>}
           {m.note && <em>{m.note}</em>}
         </button>
         {children}
@@ -45,11 +45,17 @@ function MachineForm({ initial, onSave, onRemove, onClose, notify }) {
     });
   }
 
+  function dry(name) {
+    const p = dryProgram(name);
+    set({ drying: "dryer", dryProgram: p.name, dryLevel: p.levels.includes(form.dryLevel) ? form.dryLevel : p.levels.find(l => l === "Séchage normal") || "" });
+  }
+
   function pickKind(k) {
     // Garde le nom s'il a été écrit à la main.
     const auto = !form.name || KINDS.some(x => x.name === form.name);
     set({ kind: k.name, ...(auto && { name: k.name }) });
     choose(k.program, k.temp);
+    if (k.dry) dry(k.dry); else set({ drying: "stewi" });
   }
 
   async function addPhotos(files) {
@@ -69,7 +75,7 @@ function MachineForm({ initial, onSave, onRemove, onClose, notify }) {
 
   function save(e) {
     e.preventDefault();
-    onSave({ ...form, name: form.name.trim() || form.kind, product: form.detergent === "externe" ? form.product.trim() : "", note: form.note.trim() });
+    onSave({ ...form, ...(form.drying !== "dryer" && { dryProgram: "", dryLevel: "" }), name: form.name.trim() || form.kind, product: form.detergent === "externe" ? form.product.trim() : "", note: form.note.trim() });
   }
 
   return (
@@ -106,7 +112,19 @@ function MachineForm({ initial, onSave, onRemove, onClose, notify }) {
         </fieldset>
         {current.noTwinDos && <p className="tight muted">TwinDos ne s'utilise pas pour la laine et la soie. Mettez une lessive adaptée.</p>}
         {form.detergent === "externe" && <label>Quelle lessive (facultatif)<input value={form.product} onChange={e => set({ product: e.target.value })} placeholder="Lessive laine, détachant" /></label>}
-        <label>Remarque (facultatif)<input value={form.note} onChange={e => set({ note: e.target.value })} placeholder="Ne pas mettre au sèche-linge" /></label>
+        <fieldset className="calendars two">
+          <legend>Sèche-linge</legend>
+          <label><input type="radio" name="dry" checked={form.drying === "dryer"} onChange={() => dry(form.dryProgram || "Coton")} />Oui</label>
+          <label><input type="radio" name="dry" checked={form.drying === "stewi"} onChange={() => set({ drying: "stewi" })} />Non, Stewi</label>
+        </fieldset>
+        {form.drying === "dryer" && (
+          <div className="pair">
+            <label>Programme<select value={form.dryProgram} onChange={e => dry(e.target.value)}>{DRY_PROGRAMS.map(p => <option key={p.name}>{p.name}</option>)}</select></label>
+            {dryProgram(form.dryProgram).levels.length > 0 && <label>Niveau<select value={form.dryLevel} onChange={e => set({ dryLevel: e.target.value })}>{dryProgram(form.dryProgram).levels.map(l => <option key={l}>{l}</option>)}</select></label>}
+          </div>
+        )}
+        {form.drying === "dryer" && dryProgram(form.dryProgram).note && <p className="tight muted">{dryProgram(form.dryProgram).note}</p>}
+        <label>Remarque (facultatif)<input value={form.note} onChange={e => set({ note: e.target.value })} placeholder="Tache à traiter sur la manche" /></label>
         <button className="btn wide" disabled={busy}>{busy ? "Préparation des photos…" : "Enregistrer"}</button>
         {initial.id && <button type="button" className="btn quiet wide" onClick={onRemove}>Supprimer</button>}
       </form>
@@ -120,9 +138,10 @@ export default function Laundry({ data, actions, who, notify }) {
   const all = data.laundry || [];
   const todo = waiting(all);
   const active = running(all);
+  const wet = toDry(all);
   const other = PEOPLE[who === "moi" ? "epouse" : "moi"];
 
-  const start = () => setForm({ kind: "Couleurs", name: "Couleurs", program: "Coton", temp: "40 °C", detergent: "twindos", product: "", note: "", photos: [], status: "todo" });
+  const start = () => setForm({ kind: "Couleurs", name: "Couleurs", program: "Coton", temp: "40 °C", detergent: "twindos", product: "", drying: "dryer", dryProgram: "Coton", dryLevel: "Séchage normal", note: "", photos: [], status: "todo" });
 
   function save({ id, ...values }) {
     if (id) actions.update("laundry", id, values);
@@ -141,6 +160,13 @@ export default function Laundry({ data, actions, who, notify }) {
     notify(`« ${m.name} » est lancée`, [{ label: "Annuler", run: () => actions.update("laundry", m.id, { status: "todo" }) }]);
   }
 
+  function washed(m) {
+    // Machine ajoutée avant que le séchage existe : rien à sécher.
+    if (!m.drying) { drop(m, `« ${m.name} » est terminée`); return; }
+    actions.update("laundry", m.id, { status: "drying" });
+    notify(`« ${m.name} » : ${drying(m)}`, [{ label: "Annuler", run: () => actions.update("laundry", m.id, { status: "running" }) }]);
+  }
+
   const time = t => new Date(t).toLocaleTimeString("fr-CH", { hour: "2-digit", minute: "2-digit" });
   const card = (m, children) => <Machine key={m.id} machine={m} onEdit={() => setForm(m)} onPhoto={() => setViewing(m)}>{children}</Machine>;
 
@@ -153,9 +179,12 @@ export default function Laundry({ data, actions, who, notify }) {
       <ul>{active.map(m => card(m, (
         <div className="machine-foot">
           <small>Lancée à {time(m.startedAt)} par {PEOPLE[m.startedBy]}</small>
-          <button type="button" className="btn small" onClick={() => drop(m, `« ${m.name} » est terminée`)}>Terminée</button>
+          <button type="button" className="btn small" onClick={() => washed(m)}>Lavage fini</button>
         </div>
       )))}</ul>
+
+      {wet.length > 0 && <h2 className="gap">À sécher</h2>}
+      <ul>{wet.map(m => card(m, <div className="machine-foot"><small /><button type="button" className="btn small" onClick={() => drop(m, `« ${m.name} » est terminée`)}>Terminé</button></div>))}</ul>
 
       {todo.length > 0 && <h2 className="gap">À faire</h2>}
       <ul>{todo.map(m => card(m, <div className="machine-foot"><small>Ajoutée par {PEOPLE[m.by]}</small><button type="button" className="btn small" onClick={() => launch(m)}>Lancer</button></div>))}</ul>

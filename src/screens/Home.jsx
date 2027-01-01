@@ -1,6 +1,6 @@
 import { PEOPLE } from "../lib/store";
 import { eventsOn, format, relative, today, upcoming } from "../lib/dates";
-import { running, waiting } from "../lib/laundry";
+import { running, toDry, waiting } from "../lib/laundry";
 import { byDate, category, deadline, isSoon } from "../lib/food";
 
 export default function Home({ data, go, who }) {
@@ -12,6 +12,7 @@ export default function Home({ data, go, who }) {
   const buy = (data.items || []).filter(i => !i.done);
   const wash = waiting(data.laundry);
   const washing = running(data.laundry);
+  const wet = toDry(data.laundry);
   const last = [...(data.messages || [])].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
 
   return (
@@ -44,7 +45,7 @@ export default function Home({ data, go, who }) {
       </button>
       <button type="button" className="row-link" onClick={() => go("lavage")}>
         <h2>Lavage</h2>
-        <p>{[washing.length && `En cours : ${washing.map(m => m.name).join(", ")}`, wash.length && `À faire : ${wash.map(m => m.name).join(", ")}`].filter(Boolean).join(". ") || "Aucune machine à faire."}</p>
+        <p>{[washing.length && `En cours : ${washing.map(m => m.name).join(", ")}`, wet.length && `À sécher : ${wet.map(m => m.name).join(", ")}`, wash.length && `À faire : ${wash.map(m => m.name).join(", ")}`].filter(Boolean).join(". ") || "Aucune machine à faire."}</p>
       </button>
       <button type="button" className="row-link" onClick={() => go("messages")}>
         <h2>Messages</h2>

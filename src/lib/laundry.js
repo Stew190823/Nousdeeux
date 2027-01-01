@@ -21,13 +21,33 @@ export const PROGRAMS = [
 ];
 export const program = name => PROGRAMS.find(p => p.name === name) || PROGRAMS[PROGRAMS.length - 1];
 
-// Un type de linge propose un programme et une température, modifiables ensuite.
+// Programmes de séchage des sèche-linge Miele T1.
+const LEVELS = ["Séchage normal", "Fer à repasser"];
+const ALL_LEVELS = ["Séchage intensif", "Séchage normal", "Fer à repasser", "Repasseuse"];
+export const DRY_PROGRAMS = [
+  { name: "Coton", levels: ALL_LEVELS },
+  { name: "Synthétique", levels: LEVELS },
+  { name: "Fin", levels: LEVELS },
+  { name: "Automatic", levels: LEVELS },
+  { name: "Express", levels: ALL_LEVELS },
+  { name: "Chemises", levels: LEVELS },
+  { name: "Jeans", levels: LEVELS },
+  { name: "Textiles sport", levels: LEVELS },
+  { name: "Finish vapeur", levels: [] },
+  { name: "Finish laine", levels: [], note: "Finish laine ne sèche pas complètement : étendez ensuite sur le Stewi." },
+  { name: "Air chaud", levels: [] },
+  { name: "Autre programme", levels: [] },
+];
+export const dryProgram = name => DRY_PROGRAMS.find(p => p.name === name) || DRY_PROGRAMS[0];
+
+// Un type de linge propose un programme, une température et un séchage, modifiables ensuite.
+// Sans « dry », on propose d'étendre sur le Stewi.
 export const KINDS = [
-  { name: "Blanc", emoji: "🤍", program: "Coton", temp: "60 °C" },
-  { name: "Couleurs", emoji: "🌈", program: "Coton", temp: "40 °C" },
+  { name: "Blanc", emoji: "🤍", program: "Coton", temp: "60 °C", dry: "Coton" },
+  { name: "Couleurs", emoji: "🌈", program: "Coton", temp: "40 °C", dry: "Coton" },
   { name: "Foncé", emoji: "🖤", program: "Foncé / Jeans", temp: "30 °C" },
-  { name: "Draps", emoji: "🛏️", program: "Coton", temp: "60 °C" },
-  { name: "Serviettes", emoji: "🛁", program: "Coton", temp: "60 °C" },
+  { name: "Draps", emoji: "🛏️", program: "Coton", temp: "60 °C", dry: "Coton" },
+  { name: "Serviettes", emoji: "🛁", program: "Coton", temp: "60 °C", dry: "Coton" },
   { name: "Chemises", emoji: "👔", program: "Chemises", temp: "40 °C" },
   { name: "Sport", emoji: "🎽", program: "Textiles sport", temp: "30 °C" },
   { name: "Délicat", emoji: "👗", program: "Fin", temp: "30 °C" },
@@ -38,11 +58,17 @@ export const kind = name => KINDS.find(k => k.name === name) || KINDS[KINDS.leng
 
 export const settings = m => [m.program, m.temp].filter(Boolean).join(" ");
 export const soap = m => (m.detergent === "twindos" ? "TwinDos" : m.product ? `Lessive externe : ${m.product}` : "Lessive externe");
-export const label = m => `${m.name} (${settings(m)}, ${soap(m)})`;
+// Vide pour une machine ajoutée avant que le séchage existe.
+export const drying = m => (m.drying === "dryer"
+  ? `Sèche-linge ${[m.dryProgram, m.dryLevel && m.dryLevel.toLowerCase()].filter(Boolean).join(", ")}`
+  : m.drying === "stewi" ? "Étendre sur le Stewi" : "");
+export const label = m => `${m.name} (${[settings(m), soap(m), drying(m)].filter(Boolean).join(", ")})`;
 
 const oldest = (a, b) => (a.createdAt || 0) - (b.createdAt || 0);
 export const waiting = list => (list || []).filter(m => m.status === "todo").sort(oldest);
 export const running = list => (list || []).filter(m => m.status === "running").sort(oldest);
+
+export const toDry = list => (list || []).filter(m => m.status === "drying").sort(oldest);
 
 export function todoText(list) {
   const todo = waiting(list);

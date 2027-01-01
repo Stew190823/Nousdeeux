@@ -181,6 +181,7 @@ label input, label select { color: var(--ink); font-size: 1.05rem; margin-top: 3
 .machine-text b { font-weight: 650; font-size: 1.1rem; overflow-wrap: anywhere; }
 .machine-text span, .machine-text em, .machine small { color: var(--soft); font-size: .92rem; overflow-wrap: anywhere; }
 .machine-text em { color: var(--soon); }
+.machine-text .now { color: var(--ink); font-size: 1rem; }
 .machine-foot { display: flex; align-items: center; gap: 8px; }
 .machine-foot small { flex: 1; line-height: 1.2; font-size: .84rem; }
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
