@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { PEOPLE } from "../lib/store";
-import { DRY_PROGRAMS, drying, dryProgram, KINDS, kind, program, PROGRAMS, running, settings, soap, toDry, todoText, waiting } from "../lib/laundry";
+import { DRY_PROGRAMS, drying, dryProgram, finished, KINDS, kind, program, PROGRAMS, running, settings, soap, toDry, todoText, waiting } from "../lib/laundry";
 import { shrinkPhoto } from "../lib/food";
 import { notifyChange } from "../lib/push";
+import { relative, toStr } from "../lib/dates";
 import { Empty, Icon, Sheet } from "../ui";
 
+const HISTORY = 20; // machines terminées gardées dans la liste
 const MAX_PHOTOS = 4;
 const MAX_SIZE = 900000; // une fiche Firestore ne dépasse pas 1 Mo
 
@@ -135,10 +137,12 @@ function MachineForm({ initial, onSave, onRemove, onClose, notify }) {
 export default function Laundry({ data, actions, who, notify }) {
   const [form, setForm] = useState(null);
   const [viewing, setViewing] = useState(null);
+  const [validating, setValidating] = useState(null);
   const all = data.laundry || [];
   const todo = waiting(all);
   const active = running(all);
   const wet = toDry(all);
+  const done = finished(all);
   const other = PEOPLE[who === "moi" ? "epouse" : "moi"];
 
   const start = () => setForm({ kind: "Couleurs", name: "Couleurs", program: "Coton", temp: "40 °C", detergent: "twindos", product: "", drying: "dryer", dryProgram: "Coton", dryLevel: "Séchage normal", note: "", photos: [], status: "todo" });
@@ -160,9 +164,23 @@ export default function Laundry({ data, actions, who, notify }) {
     notify(`« ${m.name} » est lancée`, [{ label: "Annuler", run: () => actions.update("laundry", m.id, { status: "todo" }) }]);
   }
 
+  function validate(m, by) {
+    setValidating(null);
+    if (m.status === "done") { actions.update("laundry", m.id, { doneBy: by }); return; }
+    // Les photos ne servent plus : on ne garde que la trace.
+    actions.update("laundry", m.id, { status: "done", doneBy: by, doneAt: Date.now(), photos: [] });
+    done.slice(HISTORY - 1).forEach(old => actions.remove("laundry", old.id));
+    notify(`« ${m.name} » validé par ${PEOPLE[by]}`, [{ label: "Annuler", run: () => actions.restore("laundry", m) }]);
+  }
+
+  function clearHistory() {
+    done.forEach(m => actions.remove("laundry", m.id));
+    notify("Historique effacé", [{ label: "Annuler", run: () => done.forEach(m => actions.restore("laundry", m)) }]);
+  }
+
   function washed(m) {
     // Machine ajoutée avant que le séchage existe : rien à sécher.
-    if (!m.drying) { drop(m, `« ${m.name} » est terminée`); return; }
+    if (!m.drying) { setValidating(m); return; }
     actions.update("laundry", m.id, { status: "drying" });
     notify(`« ${m.name} » : ${drying(m)}`, [{ label: "Annuler", run: () => actions.update("laundry", m.id, { status: "running" }) }]);
   }
@@ -184,15 +202,38 @@ export default function Laundry({ data, actions, who, notify }) {
       )))}</ul>
 
       {wet.length > 0 && <h2 className="gap">À sécher</h2>}
-      <ul>{wet.map(m => card(m, <div className="machine-foot"><small /><button type="button" className="btn small" onClick={() => drop(m, `« ${m.name} » est terminée`)}>Terminé</button></div>))}</ul>
+      <ul>{wet.map(m => card(m, <div className="machine-foot"><small /><button type="button" className="btn small" onClick={() => setValidating(m)}>Terminé</button></div>))}</ul>
 
       {todo.length > 0 && <h2 className="gap">À faire</h2>}
       <ul>{todo.map(m => card(m, <div className="machine-foot"><small>Ajoutée par {PEOPLE[m.by]}</small><button type="button" className="btn small" onClick={() => launch(m)}>Lancer</button></div>))}</ul>
-      {data.laundry && all.length === 0 && <Empty>Aucune machine à faire. Photographiez le linge, choisissez le programme, et {other} reçoit la liste.</Empty>}
+      {data.laundry && all.length === done.length && <Empty>Aucune machine à faire. Photographiez le linge, choisissez le programme, et {other} reçoit la liste.</Empty>}
       {todo.length > 0 && (
         <button type="button" className="btn outline wide below" onClick={() => { notifyChange("lavage", todoText(all)); notify(`Liste envoyée à ${other}`); }}>Envoyer la liste à {other}</button>
       )}
 
+      {done.length > 0 && (
+        <>
+          <div className="title-row gap-top"><h2>Terminées</h2><button type="button" className="link" onClick={clearHistory}>Effacer</button></div>
+          <ul>{done.map(m => (
+            <li key={m.id} className="done-row" data-who={m.doneBy}>
+              <span className="done-check"><Icon name="check" /></span>
+              <button type="button" onClick={() => setValidating(m)}>
+                <b>{m.name}</b>
+                <span>Validé par {PEOPLE[m.doneBy]}, {relative(toStr(new Date(m.doneAt))).toLowerCase()} à {time(m.doneAt)}</span>
+              </button>
+            </li>
+          ))}</ul>
+        </>
+      )}
+
+      {validating && (
+        <Sheet title="Tâche validée par" onClose={() => setValidating(null)}>
+          <p>{validating.name}</p>
+          <div className="validators">
+            {Object.entries(PEOPLE).map(([id, name]) => <button type="button" key={id} className="btn wide" data-who={id} onClick={() => validate(validating, id)}>{name}</button>)}
+          </div>
+        </Sheet>
+      )}
       {form && <MachineForm key={form.id || "new"} initial={form} notify={notify} onSave={save} onRemove={() => drop(all.find(m => m.id === form.id), `« ${form.name} » est supprimée`)} onClose={() => setForm(null)} />}
       {viewing && <Sheet title={viewing.name} onClose={() => setViewing(null)}><div className="gallery">{viewing.photos.map((p, i) => <img key={i} src={p} alt={`Photo ${i + 1} de ${viewing.name}`} />)}</div></Sheet>}
     </>

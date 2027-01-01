@@ -184,6 +184,14 @@ label input, label select { color: var(--ink); font-size: 1.05rem; margin-top: 3
 .machine-text .now { color: var(--ink); font-size: 1rem; }
 .machine-foot { display: flex; align-items: center; gap: 8px; }
 .machine-foot small { flex: 1; line-height: 1.2; font-size: .84rem; }
+.validators { display: grid; gap: 10px; }
+.gap-top { margin-top: 20px; }
+.done-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+.done-row button { flex: 1; display: grid; padding: 9px 0; }
+.done-row b { font-weight: 600; }
+.done-row button span { color: var(--soft); font-size: .92rem; }
+.done-check { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; }
+.done-check .icon { width: 18px; height: 18px; stroke-width: 3; }
 .shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .shot { position: relative; aspect-ratio: 1; }
 .shot img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }

@@ -1,4 +1,5 @@
 import { format } from "./dates";
+import { PEOPLE } from "./store";
 import { drying, label as machineLabel, todoText } from "./laundry";
 
 // Résume les modifications pour prévenir l'autre, en regroupant celles qui se suivent.
@@ -24,7 +25,9 @@ function describe(name, before, after) {
   }
   if (name === "laundry") {
     if (!before) return ["À faire", machineLabel(doc)];
+    if (!after && before.status === "done") return null; // historique effacé
     if (!after) return [before.status === "todo" ? "Supprimée" : "Terminée", doc.name];
+    if (after.status === "done") return ["Terminé", `${doc.name}, validé par ${PEOPLE[doc.doneBy]}`];
     if (before.status !== after.status && after.status === "drying") return ["Lavage fini", `${doc.name}. ${drying(doc)}`];
     if (before.status !== after.status) return [after.status === "running" ? "Lancée" : "À faire", machineLabel(doc)];
     return ["Modifiée", machineLabel(doc)];
