@@ -1,4 +1,0 @@
-<!doctype html><meta charset="utf-8"><pre id="o">…</pre><script>
-(async()=>{const o=[];try{const r=await fetch("https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=46.80&lon=7.16");const t=(await r.json()).properties.timeseries;const l=t.find(e=>!e.data.next_1_hours);o.push("meteo "+r.status+" "+t.length+" "+t[0].data.instant.details.air_temperature+" "+t[0].data.next_1_hours.summary.symbol_code+" max6h="+l.data.next_6_hours.details.air_temperature_max)}catch(e){o.push("meteo "+e)}
-try{const r=await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=46.80&longitude=7.16&localityLanguage=fr");o.push("lieu "+(await r.json()).locality)}catch(e){o.push("lieu "+e)}
-document.getElementById("o").textContent=o.join("\n")})()</script>
