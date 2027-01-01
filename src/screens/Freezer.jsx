@@ -52,7 +52,7 @@ function FoodForm({ initial, freezers, places, onSave, onRemove, onClose, notify
   }
 
   return (
-    <Sheet title={initial.id ? "Modifier l'aliment" : "Ranger un aliment"} onClose={onClose}>
+    <Sheet title={initial.id ? "Modifier l'aliment" : "Ajouter un aliment"} onClose={onClose}>
       <form onSubmit={save}>
         <div className="kinds" role="group" aria-label="Type d'aliment">
           {CATEGORIES.map(c => (
@@ -83,7 +83,7 @@ function FoodForm({ initial, freezers, places, onSave, onRemove, onClose, notify
           <label>À manger avant<input type="date" required value={form.useBy} onChange={e => set({ useBy: e.target.value })} /></label>
         </div>
         <button className="btn wide">Enregistrer</button>
-        {!initial.id && <button className="btn outline wide" value="again">Enregistrer et ranger un autre</button>}
+        {!initial.id && <button className="btn outline wide" value="again">Enregistrer et ajouter un autre</button>}
         {initial.id && <button type="button" className="btn quiet wide" onClick={onRemove}>Supprimer</button>}
       </form>
     </Sheet>
@@ -132,7 +132,7 @@ export default function Freezer({ data, actions, who, notify }) {
       setForm({ ...values, name: "", qty: 1, photo: "" });
       setRound(n => n + 1);
       // Après l'ouverture de la nouvelle fiche, pour passer devant elle.
-      setTimeout(() => notify(`« ${values.name} » est rangé`), 50);
+      setTimeout(() => notify(`« ${values.name} » est ajouté`), 50);
       return;
     }
     setForm(null);
@@ -183,7 +183,7 @@ export default function Freezer({ data, actions, who, notify }) {
           {freezers.map(f => <button type="button" key={f.id} className="chip" aria-pressed={current === f.id} onClick={() => setChosen(f.id)}>{f.name}</button>)}
         </div>
       )}
-      {freezers.length > 0 && <button type="button" className="btn wide" onClick={() => start(current || freezers[0].id)}>Ranger un aliment</button>}
+      {freezers.length > 0 && <button type="button" className="btn wide" onClick={() => start(current || freezers[0].id)}>Ajouter un aliment</button>}
       {foods.length > 0 && <button type="button" className="btn outline wide below" onClick={() => setRecipes(true)}>Trouver une recette</button>}
 
       {soon.length > 0 && (
@@ -198,7 +198,7 @@ export default function Freezer({ data, actions, who, notify }) {
         const drawers = [...new Set(inside.map(f => f.place || ""))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
         return (
           <section key={z.id} className="cabinet">
-            <div className="title-row"><h2>{z.name}</h2><IconButton icon="plus" label={`Ranger dans ${z.name}`} onClick={() => start(z.id)} /></div>
+            <div className="title-row"><h2>{z.name}</h2><IconButton icon="plus" label={`Ajouter dans ${z.name}`} onClick={() => start(z.id)} /></div>
             {inside.length === 0 && <Empty>Ce congélateur est vide.</Empty>}
             {drawers.map(d => {
               const content = inside.filter(f => (f.place || "") === d);
