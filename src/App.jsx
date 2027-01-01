@@ -4,7 +4,7 @@ import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db } from "./lib/firebase";
 import { makeActions, PEOPLE, useShared } from "./lib/store";
 import { makeChangeLog } from "./lib/changes";
-import { notifyChange } from "./lib/push";
+import { notifyChange, refreshNotifications } from "./lib/push";
 import { Duo, Icon } from "./ui";
 import Login from "./screens/Login";
 import Settings from "./screens/Settings";
@@ -67,7 +67,10 @@ export default function App() {
 
   useEffect(() => {
     if (!user) return undefined;
-    return onSnapshot(doc(db, "people", user.uid), s => setWho(s.data()?.who || null), e => setDenied(e.code || "inconnue"));
+    return onSnapshot(doc(db, "people", user.uid), s => {
+      // Sans réseau, une fiche absente du téléphone n'est pas une fiche inexistante.
+      if (s.exists() || !s.metadata.fromCache) setWho(s.data()?.who || null);
+    }, e => setDenied(e.code || "inconnue"));
   }, [user]);
 
   useEffect(() => {
@@ -79,6 +82,16 @@ export default function App() {
       window.removeEventListener("hashchange", onHash);
       navigator.serviceWorker?.removeEventListener("message", onPush);
     };
+  }, []);
+
+  useEffect(() => { if (who) refreshNotifications(who).catch(() => {}); }, [who]);
+
+  const [offline, setOffline] = useState(!navigator.onLine);
+  useEffect(() => {
+    const update = () => setOffline(!navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => { window.removeEventListener("online", update); window.removeEventListener("offline", update); };
   }, []);
 
   const unread = (data.messages || []).filter(m => m.from !== who && m.timestamp > seen).length;
@@ -114,6 +127,7 @@ export default function App() {
         <button type="button" className="brand" onClick={() => go("accueil")}><Duo size={26} />Better Together</button>
         <button type="button" className="avatar" data-who={who} aria-label="Réglages" onClick={() => setSettings(true)}>{PEOPLE[who]?.[0] || "?"}</button>
       </header>
+      {offline && <p className="offline" role="status">Pas de réseau. Vos changements partiront dès qu'il revient.</p>}
       {problem && (
         <p className="alert" role="alert">
           {problem === "permission-denied"

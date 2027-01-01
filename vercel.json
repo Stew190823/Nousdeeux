@@ -2,5 +2,9 @@
   "framework": "vite",
   "buildCommand": "vite build",
   "outputDirectory": "dist",
-  "crons": [{ "path": "/api/notify", "schedule": "0 16 * * 2,6" }]
+  "crons": [
+    { "path": "/api/notify", "schedule": "0 16 * * 2,6" },
+    { "path": "/api/notify?job=matin", "schedule": "0 5 * * *" },
+    { "path": "/api/notify?job=matin", "schedule": "0 6 * * *" }
+  ]
 }

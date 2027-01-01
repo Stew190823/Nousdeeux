@@ -13,4 +13,6 @@ Appli privée à deux : agenda, courses, congélateur, lavage, messages. React +
 
 Les trois calendriers se lisent par abonnement (`/api/calendar`). Leur clé secrète est dans `config/calendar` ; la supprimer coupe les abonnements.
 
-Les rappels du congélateur partent mardi et samedi vers 17 h (18 h en été).
+Les rappels du congélateur partent mardi et samedi vers 17 h (18 h en été). Le résumé du jour part chaque matin entre 7 h et 8 h.
+
+`public/sw.js` garde l'appli sur le téléphone pour l'ouvrir sans réseau.

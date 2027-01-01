@@ -75,5 +75,8 @@ export async function fetchWeather() {
       .catch(() => { throw new Error("La météo ne répond pas pour l'instant."); }),
     json(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=fr`).catch(() => ({})),
   ]);
-  return { ...summarize(forecast.properties.timeseries), place: place.locality || place.city || "Ici", at: Date.now() };
+  const name = place.locality || place.city || "Ici";
+  // Reste sur ce téléphone : sert à la météo du résumé du matin.
+  if ("caches" in window) caches.open("telephone").then(c => c.put("/position", new Response(JSON.stringify({ lat, lon, place: name })))).catch(() => {});
+  return { ...summarize(forecast.properties.timeseries), place: name, at: Date.now() };
 }

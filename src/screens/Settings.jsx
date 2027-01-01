@@ -2,12 +2,13 @@ import { useState } from "react";
 import { signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import { PEOPLE } from "../lib/store";
-import { enableNotifications } from "../lib/push";
+import { enableNotifications, morningOn, notificationsOn, setMorning, tryMorning } from "../lib/push";
 import { calendarLinks } from "../lib/calendars";
 import { Sheet } from "../ui";
 
 export default function Settings({ who, email, notify, onClose }) {
   const [state, setState] = useState("");
+  const [morning, setMorningState] = useState(morningOn);
   const [links, setLinks] = useState(null);
   const [linkState, setLinkState] = useState("");
   async function showLinks() {
@@ -21,11 +22,25 @@ export default function Settings({ who, email, notify, onClose }) {
     setState("Activation…");
     try { await enableNotifications(who); setState("Activées. Une notification d'essai arrive."); } catch (e) { setState(e.message); }
   }
+  async function toggleMorning(on) {
+    setMorningState(on);
+    try { await setMorning(who, on); } catch (e) { setMorningState(!on); setState("Le changement n'a pas été enregistré. Réessayez avec du réseau."); }
+  }
+  async function sample() {
+    setState("Envoi du résumé…");
+    try { await tryMorning(who); setState("Le résumé arrive."); } catch (e) { setState(e.message); }
+  }
   return (
     <Sheet title="Réglages" onClose={onClose}>
       <p>Connecté comme <b>{PEOPLE[who]}</b><br /><span className="muted">{email}</span></p>
       <p>Recevez les messages de {PEOPLE[who === "moi" ? "epouse" : "moi"]}, ses modifications dans l'agenda, les courses, le congélateur et le lavage, et un rappel mardi et samedi de ce qu'il faut sortir.</p>
       <button type="button" className="btn wide" onClick={enable}>Activer les notifications</button>
+      {(notificationsOn() || state.startsWith("Activées")) && (
+        <>
+          <label className="check"><input type="checkbox" checked={morning} onChange={e => toggleMorning(e.target.checked)} />Résumé du jour, chaque matin vers 7 h</label>
+          <button type="button" className="link" onClick={sample}>Recevoir le résumé maintenant</button>
+        </>
+      )}
       {state && <p role="status">{state}</p>}
       <h2 className="gap">Agenda du téléphone</h2>
       <p>Affichez vos trois calendriers dans l'agenda de ce téléphone. Ils se mettent à jour seuls ; Google Agenda peut prendre jusqu'à 12 heures.</p>
