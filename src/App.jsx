@@ -113,7 +113,7 @@ export default function App() {
         ))}
       </nav>
       {toast && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" popover="manual" key={toast.text} ref={el => { if (el?.showPopover && !el.matches(":popover-open")) el.showPopover(); }}>
           <span>{toast.text}</span>
           {toast.actions.map(a => <button type="button" key={a.label} onClick={() => { setToast(null); a.run(); }}>{a.label}</button>)}
         </div>

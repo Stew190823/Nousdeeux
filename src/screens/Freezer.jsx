@@ -2,6 +2,7 @@ import { useState } from "react";
 import { addMonths, today } from "../lib/dates";
 import { byDate, CATEGORIES, category, deadline, isSoon, parseSpeech, shrinkPhoto } from "../lib/food";
 import { Empty, Icon, IconButton, Sheet } from "../ui";
+import Recipes from "./Recipes";
 
 const drawerName = place => (/^\d+$/.test(place || "") ? `Tiroir ${place}` : place || "");
 
@@ -46,7 +47,8 @@ function FoodForm({ initial, freezers, places, onSave, onRemove, onClose, notify
 
   function save(e) {
     e.preventDefault();
-    onSave({ ...form, name: form.name.trim() || category(form.category).label, place: form.place.trim() });
+    const again = e.nativeEvent.submitter?.value === "again";
+    onSave({ ...form, name: form.name.trim() || category(form.category).label, place: form.place.trim() }, again);
   }
 
   return (
@@ -81,6 +83,7 @@ function FoodForm({ initial, freezers, places, onSave, onRemove, onClose, notify
           <label>À manger avant<input type="date" required value={form.useBy} onChange={e => set({ useBy: e.target.value })} /></label>
         </div>
         <button className="btn wide">Enregistrer</button>
+        {!initial.id && <button className="btn outline wide" value="again">Enregistrer et ranger un autre</button>}
         {initial.id && <button type="button" className="btn quiet wide" onClick={onRemove}>Supprimer</button>}
       </form>
     </Sheet>
@@ -91,15 +94,19 @@ export default function Freezer({ data, actions, who, notify }) {
   const [form, setForm] = useState(null);
   const [manage, setManage] = useState(false);
   const [name, setName] = useState("");
+  const [chosen, setChosen] = useState(null);
+  const [recipes, setRecipes] = useState(false);
+  const [round, setRound] = useState(0);
   const freezers = data.freezers || [];
   const foods = [...(data.freezerItems || [])].sort(byDate);
-  const soon = foods.filter(isSoon);
+  const current = freezers.some(f => f.id === chosen) ? chosen : null;
+  const soon = foods.filter(f => isSoon(f) && (!current || f.freezerId === current));
   const nameOf = id => freezers.find(f => f.id === id)?.name;
 
   function addFreezer(e) {
     e.preventDefault();
-    if (!name.trim()) return;
-    actions.add("freezers", { name: name.trim() });
+    // « Cuisine, cave, garage » crée trois congélateurs.
+    name.split(",").map(n => n.trim()).filter(Boolean).forEach(n => actions.add("freezers", { name: n }));
     setName("");
   }
 
@@ -108,13 +115,26 @@ export default function Freezer({ data, actions, who, notify }) {
     actions.remove("freezers", f.id);
   }
 
+  function rename(f, value) {
+    const next = value.trim();
+    if (next && next !== f.name) { actions.update("freezers", f.id, { name: next }); notify(`Renommé « ${next} »`); }
+  }
+
   function start(freezerId) {
     const c = CATEGORIES[0];
     setForm({ name: "", category: c.id, qty: 1, freezerId, place: "", frozenOn: today(), useBy: addMonths(today(), c.months), photo: "" });
   }
 
-  function save({ id, ...values }) {
+  function save({ id, ...values }, again) {
     if (id) actions.update("freezerItems", id, values); else actions.add("freezerItems", { ...values, by: who });
+    if (again) {
+      // Garde le congélateur, le tiroir et le type pour enchaîner.
+      setForm({ ...values, name: "", qty: 1, photo: "" });
+      setRound(n => n + 1);
+      // Après l'ouverture de la nouvelle fiche, pour passer devant elle.
+      setTimeout(() => notify(`« ${values.name} » est rangé`), 50);
+      return;
+    }
     setForm(null);
   }
 
@@ -138,7 +158,7 @@ export default function Freezer({ data, actions, who, notify }) {
   const row = (f, where) => <Food key={f.id} food={f} where={where} onEdit={() => setForm(f)} onTake={() => take(f)} />;
   const newFreezer = (
     <form className="add" onSubmit={addFreezer}>
-      <input aria-label="Nom du congélateur" placeholder="Cuisine, cave…" value={name} onChange={e => setName(e.target.value)} />
+      <input aria-label="Nom du congélateur" placeholder="Cuisine, cave, garage" value={name} onChange={e => setName(e.target.value)} />
       <IconButton icon="plus" label="Créer le congélateur" type="submit" />
     </form>
   );
@@ -152,11 +172,19 @@ export default function Freezer({ data, actions, who, notify }) {
 
       {data.freezers && freezers.length === 0 && (
         <div className="cabinet">
-          <h2>Donnez un nom à votre premier congélateur</h2>
+          <h2>Donnez un nom à vos congélateurs</h2>
+          <p className="hint">Séparez-les par des virgules.</p>
           {newFreezer}
         </div>
       )}
-      {freezers.length > 0 && <button type="button" className="btn wide" onClick={() => start(freezers[0].id)}>Ranger un aliment</button>}
+      {freezers.length > 1 && (
+        <div className="chips filter" role="group" aria-label="Congélateur affiché">
+          <button type="button" className="chip" aria-pressed={!current} onClick={() => setChosen(null)}>Tous</button>
+          {freezers.map(f => <button type="button" key={f.id} className="chip" aria-pressed={current === f.id} onClick={() => setChosen(f.id)}>{f.name}</button>)}
+        </div>
+      )}
+      {freezers.length > 0 && <button type="button" className="btn wide" onClick={() => start(current || freezers[0].id)}>Ranger un aliment</button>}
+      {foods.length > 0 && <button type="button" className="btn outline wide below" onClick={() => setRecipes(true)}>Trouver une recette</button>}
 
       {soon.length > 0 && (
         <section>
@@ -165,7 +193,7 @@ export default function Freezer({ data, actions, who, notify }) {
         </section>
       )}
 
-      {freezers.map(z => {
+      {freezers.filter(z => !current || z.id === current).map(z => {
         const inside = foods.filter(f => f.freezerId === z.id);
         const drawers = [...new Set(inside.map(f => f.place || ""))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
         return (
@@ -186,13 +214,14 @@ export default function Freezer({ data, actions, who, notify }) {
       })}
 
       {form && (
-        <FoodForm key={form.id || "new"} initial={form} freezers={freezers} notify={notify}
+        <FoodForm key={form.id || `new${round}`} initial={form} freezers={freezers} notify={notify}
           places={[...new Set(foods.map(f => f.place).filter(Boolean))]}
           onSave={save} onRemove={() => remove(foods.find(f => f.id === form.id))} onClose={() => setForm(null)} />
       )}
+      {recipes && <Recipes foods={foods} notify={notify} onClose={() => setRecipes(false)} />}
       {manage && (
         <Sheet title="Vos congélateurs" onClose={() => setManage(false)}>
-          <ul className="items">{freezers.map(f => <li key={f.id} className="item"><span className="grow">{f.name}</span><button type="button" className="link" onClick={() => removeFreezer(f)}>Supprimer</button></li>)}</ul>
+          <ul className="items">{freezers.map(f => <li key={f.id} className="item"><input aria-label={`Nom du congélateur ${f.name}`} defaultValue={f.name} onBlur={e => rename(f, e.target.value)} /><button type="button" className="link" onClick={() => removeFreezer(f)}>Supprimer</button></li>)}</ul>
           {newFreezer}
         </Sheet>
       )}
