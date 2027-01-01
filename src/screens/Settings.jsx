@@ -24,7 +24,7 @@ export default function Settings({ who, email, notify, onClose }) {
   return (
     <Sheet title="Réglages" onClose={onClose}>
       <p>Connecté comme <b>{PEOPLE[who]}</b><br /><span className="muted">{email}</span></p>
-      <p>Recevez les messages et, mardi et samedi, ce qu'il faut sortir du congélateur.</p>
+      <p>Recevez les messages de {PEOPLE[who === "moi" ? "epouse" : "moi"]}, ses modifications dans l'agenda, les courses et le congélateur, et un rappel mardi et samedi de ce qu'il faut sortir.</p>
       <button type="button" className="btn wide" onClick={enable}>Activer les notifications</button>
       {state && <p role="status">{state}</p>}
       <h2 className="gap">Agenda du téléphone</h2>

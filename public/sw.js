@@ -6,6 +6,7 @@ self.addEventListener("push", event => {
     body: data.body || "",
     icon: "/logo192.png",
     tag: data.screen || "nousdeeux",
+    renotify: true, // sonne aussi quand une notification plus ancienne est remplacée
     data: { screen: data.screen || "accueil" },
   }));
 });

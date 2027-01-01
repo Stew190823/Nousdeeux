@@ -6,6 +6,7 @@ async function call(body) {
   const token = await auth.currentUser.getIdToken();
   return fetch("/api/notify", {
     method: "POST",
+    keepalive: true, // part même si on quitte l'appli juste après
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     body: JSON.stringify(body),
   });
@@ -23,6 +24,10 @@ export async function enableNotifications(who) {
   await setDoc(doc(db, "pushTokens", token), { who });
   const res = await call({ type: "test", token });
   if (!res.ok) throw new Error("Téléphone inscrit, mais l'essai n'est pas parti. Vérifiez la clé de service dans Vercel.");
+}
+
+export function notifyChange(screen, text) {
+  call({ type: "change", screen, text }).catch(() => {});
 }
 
 export function notifyMessage(text) {

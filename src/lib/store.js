@@ -27,15 +27,28 @@ export function useShared(active) {
 }
 
 // Écritures : l'écran réagit tout de suite, l'envoi part dès qu'il y a du réseau.
-export function makeActions(onError) {
+// Chaque écriture est aussi notée dans « log », pour prévenir l'autre.
+export function makeActions(onError, read, log) {
   const run = promise => { promise.catch(onError); };
+  const current = (name, id) => log.latest(name, id, (read()[name] || []).find(x => x.id === id));
   return {
     add(name, values) {
       const ref = doc(collection(db, name));
+      log.record(name, ref.id, undefined, values);
       run(setDoc(ref, values));
     },
-    update(name, id, values) { run(updateDoc(doc(db, name, id), values)); },
-    remove(name, id) { run(deleteDoc(doc(db, name, id))); },
-    restore(name, { id, ...values }) { run(setDoc(doc(db, name, id), values)); },
+    update(name, id, values) {
+      const before = current(name, id);
+      if (before) log.record(name, id, before, { ...before, ...values });
+      run(updateDoc(doc(db, name, id), values));
+    },
+    remove(name, id) {
+      log.record(name, id, current(name, id), undefined);
+      run(deleteDoc(doc(db, name, id)));
+    },
+    restore(name, { id, ...values }) {
+      log.record(name, id, current(name, id), values);
+      run(setDoc(doc(db, name, id), values));
+    },
   };
 }

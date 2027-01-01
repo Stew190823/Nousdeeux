@@ -3,6 +3,8 @@ import { onAuthStateChanged } from "firebase/auth";
 import { doc, onSnapshot, setDoc } from "firebase/firestore";
 import { auth, db } from "./lib/firebase";
 import { makeActions, PEOPLE, useShared } from "./lib/store";
+import { makeChangeLog } from "./lib/changes";
+import { notifyChange } from "./lib/push";
 import { Duo, Icon } from "./ui";
 import Login from "./screens/Login";
 import Settings from "./screens/Settings";
@@ -42,8 +44,22 @@ export default function App() {
     timer.current = setTimeout(() => setToast(null), actions.length ? 7000 : 4000);
   }, []);
 
-  const actions = useMemo(() => makeActions(() => notify("Rien n'a été enregistré : la base a refusé la modification.")), [notify]);
   const { data, error } = useShared(Boolean(who));
+  const latest = useRef(data);
+  latest.current = data;
+  const log = useMemo(() => makeChangeLog(notifyChange), []);
+  const actions = useMemo(() => makeActions(
+    () => notify("Rien n'a été enregistré : la base a refusé la modification."),
+    () => latest.current,
+    log,
+  ), [notify, log]);
+
+  // En quittant l'appli, prévient tout de suite de ce qui attend encore.
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === "hidden") log.flush(); };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, [log]);
 
   useEffect(() => onAuthStateChanged(auth, u => { setUser(u); if (!u) setWho(undefined); setDenied(null); }), []);
 
