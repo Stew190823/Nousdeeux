@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PEOPLE } from "../lib/store";
-import { DRY_PROGRAMS, drying, dryProgram, finished, KINDS, kind, program, PROGRAMS, running, settings, soap, toDry, todoText, waiting } from "../lib/laundry";
+import { byRecent, DRY_PROGRAMS, drying, dryProgram, findModel, finished, KINDS, kind, program, PROGRAMS, recipe, running, settings, soap, toDry, todoText, waiting } from "../lib/laundry";
 import { shrinkPhoto } from "../lib/food";
 import { notifyChange } from "../lib/push";
 import { relative, toStr } from "../lib/dates";
@@ -138,6 +138,8 @@ export default function Laundry({ data, actions, who, notify }) {
   const [form, setForm] = useState(null);
   const [viewing, setViewing] = useState(null);
   const [validating, setValidating] = useState(null);
+  const [library, setLibrary] = useState(false);
+  const models = byRecent(data.laundryModels);
   const all = data.laundry || [];
   const todo = waiting(all);
   const active = running(all);
@@ -164,13 +166,37 @@ export default function Laundry({ data, actions, who, notify }) {
     notify(`« ${m.name} » est lancée`, [{ label: "Annuler", run: () => actions.update("laundry", m.id, { status: "todo" }) }]);
   }
 
+  // Garde la machine pour plus tard. Renvoie de quoi annuler.
+  function remember(m) {
+    const old = findModel(models, m);
+    const values = { ...recipe(m), lastUsed: Date.now(), uses: (old?.uses || 0) + 1 };
+    if (!old) {
+      const id = actions.add("laundryModels", values);
+      return () => actions.remove("laundryModels", id);
+    }
+    actions.update("laundryModels", old.id, { ...values, photos: values.photos.length ? values.photos : old.photos });
+    return () => actions.restore("laundryModels", old);
+  }
+
+  function redo(model) {
+    const id = actions.add("laundry", { ...recipe(model), status: "todo", by: who, createdAt: Date.now() });
+    setLibrary(false);
+    notify(`« ${model.name} » est à faire. La liste part à ${other}.`, [{ label: "Annuler", run: () => actions.remove("laundry", id) }]);
+  }
+
+  function forget(model) {
+    actions.remove("laundryModels", model.id);
+    notify(`« ${model.name} » est oubliée`, [{ label: "Annuler", run: () => actions.restore("laundryModels", model) }]);
+  }
+
   function validate(m, by) {
     setValidating(null);
     if (m.status === "done") { actions.update("laundry", m.id, { doneBy: by }); return; }
-    // Les photos ne servent plus : on ne garde que la trace.
+    const undoModel = remember(m);
+    // Les photos sont gardées avec la machine à refaire, pas dans l'historique.
     actions.update("laundry", m.id, { status: "done", doneBy: by, doneAt: Date.now(), photos: [] });
     done.slice(HISTORY - 1).forEach(old => actions.remove("laundry", old.id));
-    notify(`« ${m.name} » validé par ${PEOPLE[by]}`, [{ label: "Annuler", run: () => actions.restore("laundry", m) }]);
+    notify(`« ${m.name} » validé par ${PEOPLE[by]}`, [{ label: "Annuler", run: () => { actions.restore("laundry", m); undoModel(); } }]);
   }
 
   function clearHistory() {
@@ -192,6 +218,7 @@ export default function Laundry({ data, actions, who, notify }) {
     <>
       <h1>Lavage</h1>
       <button type="button" className="btn wide below" onClick={start}>Ajouter une machine</button>
+      {models.length > 0 && <button type="button" className="btn outline wide below" onClick={() => setLibrary(true)}>Refaire une machine</button>}
 
       {active.length > 0 && <h2 className="gap">En cours</h2>}
       <ul>{active.map(m => card(m, (
@@ -226,6 +253,21 @@ export default function Laundry({ data, actions, who, notify }) {
         </>
       )}
 
+      {library && (
+        <Sheet title="Refaire une machine" onClose={() => setLibrary(false)}>
+          <p>Touchez une machine pour la modifier avant de l'ajouter.</p>
+          {models.length === 0 && <Empty>Aucune machine gardée.</Empty>}
+          <ul>{models.map(m => (
+            <Machine key={m.id} machine={m} onPhoto={() => setViewing(m)}
+              onEdit={() => { setLibrary(false); setForm({ ...recipe(m), status: "todo" }); }}>
+              <div className="machine-foot">
+                <small>{m.uses > 1 ? `Faite ${m.uses} fois` : "Faite 1 fois"}<button type="button" className="link" onClick={() => forget(m)}>Oublier</button></small>
+                <button type="button" className="btn small" onClick={() => redo(m)}>Refaire</button>
+              </div>
+            </Machine>
+          ))}</ul>
+        </Sheet>
+      )}
       {validating && (
         <Sheet title="Tâche validée par" onClose={() => setValidating(null)}>
           <p>{validating.name}</p>

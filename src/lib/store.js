@@ -8,7 +8,7 @@ export const PEOPLE = {
   nous: "Nous deux",
 };
 
-const COLLECTIONS = ["events", "messages", "items", "freezers", "freezerItems", "laundry"];
+const COLLECTIONS = ["events", "messages", "items", "freezers", "freezerItems", "laundry", "laundryModels"];
 
 // Toutes les données partagées, mises à jour en direct. null = pas encore chargé.
 export function useShared(active) {
@@ -36,6 +36,7 @@ export function makeActions(onError, read, log) {
       const ref = doc(collection(db, name));
       log.record(name, ref.id, undefined, values);
       run(setDoc(ref, values));
+      return ref.id;
     },
     update(name, id, values) {
       const before = current(name, id);

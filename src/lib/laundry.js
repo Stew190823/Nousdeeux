@@ -72,6 +72,14 @@ export const toDry = list => (list || []).filter(m => m.status === "drying").sor
 
 export const finished = list => (list || []).filter(m => m.status === "done").sort((a, b) => b.doneAt - a.doneAt);
 
+// Machines déjà faites, gardées avec photos et réglages pour être refaites.
+const KEPT = ["kind", "name", "program", "temp", "detergent", "product", "drying", "dryProgram", "dryLevel", "note", "photos"];
+export const recipe = m => Object.fromEntries(KEPT.map(k => [k, m[k] ?? (k === "photos" ? [] : "")]));
+const signature = m => [m.name.trim().toLowerCase(), settings(m), soap(m), drying(m)].join("|");
+// Même nom et mêmes réglages : c'est la même machine, on ne la garde qu'une fois.
+export const findModel = (models, m) => (models || []).find(x => signature(x) === signature(m));
+export const byRecent = models => [...(models || [])].sort((a, b) => b.lastUsed - a.lastUsed);
+
 export function todoText(list) {
   const todo = waiting(list);
   return todo.length ? `${todo.length} machine${todo.length > 1 ? "s" : ""} à faire :\n${todo.map(m => `• ${label(m)}`).join("\n")}` : "";
