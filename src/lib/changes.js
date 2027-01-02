@@ -8,7 +8,7 @@ const SCREEN = { events: "agenda", items: "courses", freezers: "congelo", freeze
 const QUIET = 15000;
 const LONGEST = 60000;
 
-const eventLabel = e => `${e.title} (${format(e.date, { weekday: "short", day: "numeric", month: "short" })}${e.time ? `, ${e.time}` : ""})`;
+const eventLabel = e => `${e.title} (${format(e.date, { weekday: "short", day: "numeric", month: "short" })}${e.dateEnd && e.dateEnd !== e.date ? ` au ${format(e.dateEnd, { weekday: "short", day: "numeric", month: "short" })}` : ""}${e.time ? `, ${e.time}${e.timeEnd ? ` – ${e.timeEnd}` : ""}` : ""})`;
 const same = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].every(k => k === "id" || a[k] === b[k]);
 
 // Renvoie [verbe, nom], ou null s'il n'y a rien à signaler.

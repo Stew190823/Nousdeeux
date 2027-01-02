@@ -1,4 +1,4 @@
-import { daysBetween, eventsOn } from "../src/lib/dates.js";
+import { daysBetween, eventsOn, hoursOn } from "../src/lib/dates.js";
 
 const NAMES = { moi: "Stew", epouse: "Laurettina" };
 const names = list => list.map(x => x.name).join(", ");
@@ -7,7 +7,7 @@ const names = list => list.map(x => x.name).join(", ");
 export function morning(who, { events, foods, laundry }, today) {
   const lines = eventsOn(events, today).map(e => {
     const other = e.by !== who && NAMES[e.by];
-    return `• ${[e.time, other && `${other} :`, e.title].filter(Boolean).join(" ")}`;
+    return `• ${[hoursOn(e, today), other && `${other} :`, e.title].filter(Boolean).join(" ")}`;
   });
   if (!lines.length) lines.push("Rien de prévu aujourd'hui.");
   // Ici seulement l'urgent : le rappel complet part mardi et samedi.

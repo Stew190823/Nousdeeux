@@ -37,11 +37,43 @@ function starts(e, year) {
   return [year - 1, year, year + 1].map(y => toStr(new Date(y, m - 1, d))).filter(s => s >= e.date);
 }
 
+// Événements d'un jour, avec le début réel de l'occurrence (« start »).
 export function eventsOn(events, day) {
   const year = Number(day.slice(0, 4));
+  const at = e => (e.start === day ? e.time || "" : "");
   return events
-    .filter(e => starts(e, year).some(s => day >= s && day <= addDays(s, length(e))))
-    .sort((a, b) => (a.time || "").localeCompare(b.time || ""));
+    .map(e => ({ ...e, start: starts(e, year).find(s => day >= s && day <= addDays(s, length(e))) }))
+    .filter(e => e.start)
+    .sort((a, b) => at(a).localeCompare(at(b)));
+}
+
+// Horaire à afficher pour un jour donné ; vide si l'événement occupe toute la journée.
+export function hoursOn(e, day, start = e.start || e.date) {
+  if (!e.time) return "";
+  const end = addDays(start, length(e));
+  if (start === end) return e.timeEnd ? `${e.time} – ${e.timeEnd}` : e.time;
+  if (day === start) return `dès ${e.time}`;
+  return day === end && e.timeEnd ? `jusqu'à ${e.timeEnd}` : "";
+}
+
+// Place les événements d'une semaine sur des lignes : un événement de plusieurs jours
+// garde la même ligne du début à la fin, pour former un seul trait.
+export function weekLanes(events, monday) {
+  const sunday = addDays(monday, 6);
+  const spans = [];
+  [...new Set([monday, sunday].map(d => Number(d.slice(0, 4))))].forEach(year => events.forEach(e => starts(e, year).forEach(start => {
+    const end = addDays(start, length(e));
+    if (start <= sunday && end >= monday && !spans.some(s => s.id === e.id && s.start === start)) spans.push({ id: e.id, by: e.by, start, end });
+  })));
+  spans.sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end));
+  const free = [];
+  spans.forEach(s => {
+    let lane = free.findIndex(end => end < s.start);
+    if (lane < 0) lane = free.length;
+    free[lane] = s.end;
+    s.lane = lane;
+  });
+  return spans;
 }
 
 // Prochains événements, avec leur prochaine date réelle (anniversaires compris).

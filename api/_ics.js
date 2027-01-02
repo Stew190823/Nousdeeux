@@ -27,6 +27,12 @@ function fold(line) {
   return [...out, current].join("\r\n");
 }
 
+// Sans heure de fin, ou si elle précède le début : une heure.
+function endOf(e, last) {
+  const end = `${last}T${e.timeEnd}:00`;
+  return /^\d\d:\d\d$/.test(e.timeEnd || "") && end > `${e.date}T${e.time}:00` ? end : shift(`${last}T${e.time}:00`, 3600000);
+}
+
 export function toIcs(who, events, now = new Date()) {
   const stamp = `${compact(now.toISOString().slice(0, 19))}Z`;
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Better Together//FR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
@@ -36,7 +42,7 @@ export function toIcs(who, events, now = new Date()) {
     const last = e.dateEnd && e.dateEnd >= e.date ? e.dateEnd : e.date;
     lines.push("BEGIN:VEVENT", `UID:${e.id}@better-together`, `DTSTAMP:${stamp}`, `SUMMARY:${escape(e.title)}`);
     if (/^\d\d:\d\d$/.test(e.time || "")) {
-      lines.push(`DTSTART;TZID=Europe/Zurich:${compact(`${e.date}T${e.time}:00`)}`, `DTEND;TZID=Europe/Zurich:${compact(shift(`${last}T${e.time}:00`, 3600000))}`);
+      lines.push(`DTSTART;TZID=Europe/Zurich:${compact(`${e.date}T${e.time}:00`)}`, `DTEND;TZID=Europe/Zurich:${compact(endOf(e, last))}`);
     } else {
       lines.push(`DTSTART;VALUE=DATE:${compact(e.date)}`, `DTEND;VALUE=DATE:${compact(shift(`${last}T00:00:00`, 86400000).slice(0, 10))}`);
     }
